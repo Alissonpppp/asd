@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TikTok Bônus</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Reset básico */
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { margin: 0; padding: 0; background-color: #f1f1f2; color: #161823; }
+
+        /* Lógica das Telas (SPA) */
+        .screen {
+            display: none; /* Esconde tudo por padrão */
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: #fff;
+            overflow-y: auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.is-active {
+            display: block; /* Mostra apenas a ativa */
+        }
+
+        .screen.is-modal {
+            background: rgba(0,0,0,0.6);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .screen.is-modal.is-active {
+            display: flex;
+        }
+
+        /* Estilos Visuais */
+        .header-fake {
+            text-align: center;
+            padding: 15px;
+            font-weight: 600;
+            border-bottom: 1px solid #e0e0e0;
+            background: #fff;
+        }
+
+        .saldo-container {
+            background: linear-gradient(180deg, #fff, #f8f8f8);
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .saldo-label {
+            font-size: 14px;
+            color: #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .saldo-valor {
+            font-size: 36px;
+            font-weight: 700;
+            margin: 10px 0;
+            color: #161823;
+        }
+
+        /* Botão Vermelho Padrão */
+        .btn-sacar, .btn-primary {
+            background-color: #fe2c55; /* Vermelho TikTok */
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 8px;
+            margin-top: 15px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(254, 44, 85, 0.2);
+        }
+
+        .btn-sacar:active { transform: scale(0.98); }
+
+        /* Lista de Tarefas (Fake) */
+        .tasks-container { padding: 20px; }
+        .task-item {
+            background: #fff;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+        
+        .check-icon { color: #00c700; font-weight: bold; }
+
+        /* Modal Popup */
+        .modal-inner { width: 90%; max-width: 350px; }
+        .popup-content {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .big-value {
+            color: #fe2c55;
+            font-size: 32px;
+            font-weight: 800;
+            margin: 15px 0;
+        }
+
+        .timer {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 15px;
+            background: #f1f1f2;
+            padding: 5px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        /* Grids e Inputs */
+        .form-container { padding: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px;}
+        
+        input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #f8f8f8;
+            font-size: 16px;
+        }
+
+        .valores-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px 0;
+        }
+
+        .valores-grid button {
+            padding: 12px 5px;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .valores-grid button.selected {
+            border-color: #fe2c55;
+            color: #fe2c55;
+            background: #fff0f2;
+        }
+
+        /* Loading */
+        .loading-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: white;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #fe2c55;
+            border-left: 4px solid #25f4ee;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <main id="screens">
+        <section id="one" class="screen is-active">
+            <div class="header-fake">TikTok Bônus</div>
+            <div class="saldo-container">
+                <div class="saldo-label">💰 Seu saldo</div>
+                <div class="saldo-valor" data-amount-target="4596.72">R$ 4.596,72</div>
+                <button type="button" class="btn-sacar" onclick="openModal('two')">Sacar</button>
+            </div>
+            
+            <div class="tasks-container">
+                <div class="task-item">
+                    <span class="check-icon">✓</span>
+                    <span>Parabéns! Você concluiu todas as tarefas</span>
+                </div>
+                <div class="task-item">
+                    <span class="check-icon">✓</span>
+                    <span>Check-in diário completo</span>
+                </div>
+                <div class="task-item">
+                    <span class="check-icon">✓</span>
+                    <span>Assistir vídeos (30/30 min)</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="two" class="screen is-modal">
+            <div class="modal-inner">
+                <div class="popup-content">
+                    <h2 style="margin: 0 0 10px 0;">Gol de Prêmios ⚽</h2>
+                    <p style="color: #666; font-size: 14px;">Você desbloqueou o saque total!</p>
+                    <div class="big-value">R$ 4.596,72</div>
+                    <div class="timer">⏳ Expira em: <span id="timer-popup">16:00</span></div>
+                    <button class="btn-primary" onclick="goToScreen('three')">Resgatar Agora</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="three" class="screen">
+            <div class="header-fake">Resgatar</div>
+            <div class="saldo-container">
+                <div class="saldo-label">Saldo Disponível</div>
+                <div class="saldo-valor" style="font-size: 28px;">R$ 4.596,72</div>
+            </div>
+            
+            <div style="padding: 20px;">
+                <h3 style="font-size: 16px; margin-bottom: 10px;">Método de Saque</h3>
+                <div style="padding: 15px; border: 1px solid #ddd; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; background: white;">
+                    <span style="font-weight: 600;">💠 PIX</span>
+                    <span style="color: #00c700; font-size: 12px;">Imediato</span>
+                </div>
+
+                <h3 style="font-size: 16px; margin-top: 20px; margin-bottom: 10px;">Selecionar Valor</h3>
+                <div class="valores-grid">
+                    <button>R$ 1,5</button>
+                    <button>R$ 5</button>
+                    <button>R$ 10</button>
+                    <button class="selected">TOTAL</button>
+                </div>
+                <button class="btn-sacar" onclick="openModal('four')">Sacar dinheiro</button>
+            </div>
+        </section>
+
+        <section id="four" class="screen is-modal">
+            <div class="modal-inner">
+                <div class="popup-content">
+                    <h3>Confirmar Saque?</h3>
+                    <p>O valor de <b>R$ 4.596,72</b> será enviado para sua chave PIX.</p>
+                    <button class="btn-primary" onclick="goToScreen('five')">Continuar</button>
+                    <button style="background: transparent; border: none; color: #888; margin-top: 15px;" onclick="goToScreen('three')">Cancelar</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="five" class="screen">
+            <div class="header-fake">Vincular PIX</div>
+            <div class="form-container">
+                <p style="font-size: 13px; color: #666; margin-bottom: 20px;">Insira sua chave PIX para receber o valor imediatamente.</p>
+                
+                <label>Nome Completo</label>
+                <input type="text" placeholder="Ex: João da Silva">
+                
+                <label>Tipo de Chave</label>
+                <select style="width: 100%; padding: 14px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 4px; background: #f8f8f8;">
+                    <option>CPF</option>
+                    <option>Email</option>
+                    <option>Telefone</option>
+                    <option>Chave Aleatória</option>
+                </select>
+
+                <label>Chave PIX</label>
+                <input type="text" placeholder="Digite sua chave aqui">
+                
+                <button class="btn-sacar" onclick="goToScreen('seven')">Confirmar e Sacar</button>
+            </div>
+        </section>
+
+        <section id="seven" class="screen">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <h3 style="margin-bottom: 5px;">Processando Saque...</h3>
+                <p style="color: #666; font-size: 14px;">Validando chave PIX e saldo.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Função para esconder a tela atual e mostrar a próxima
+        function goToScreen(screenId) {
+            // Esconde todas as telas
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('is-active');
+            });
+
+            // Mostra a tela alvo
+            const target = document.getElementById(screenId);
+            if(target) {
+                target.classList.add('is-active');
+            }
+        }
+
+        // Função para abrir modais (mantendo o conceito de troca de tela para simplificar)
+        function openModal(modalId) {
+            goToScreen(modalId);
+        }
+
+        // Simulação do carregamento na tela final
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animação do timer fake no popup
+            let minutes = 16;
+            let seconds = 0;
+            const timerElement = document.getElementById('timer-popup');
+            
+            setInterval(() => {
+                if(seconds === 0) {
+                    if(minutes === 0) return;
+                    minutes--;
+                    seconds = 59;
+                } else {
+                    seconds--;
+                }
+                const m = minutes < 10 ? '0'+minutes : minutes;
+                const s = seconds < 10 ? '0'+seconds : seconds;
+                if(timerElement) timerElement.innerText = `${m}:${s}`;
+            }, 1000);
+
+            // Observador para detectar quando chegar na tela de loading (id="seven")
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.target.id === 'seven' && mutation.target.classList.contains('is-active')) {
+                        // Aguarda 3 segundos e exibe mensagem ou redireciona
+                        setTimeout(() => {
+                            // AQUI VOCÊ COLOCA O LINK DO SEU CHECKOUT OU PAGINA DE PAGAMENTO
+                            alert("Redirecionando para verificação de segurança...");
+                            // window.location.href = "https://seu-link-de-pagamento.com"; 
+                        }, 3000);
+                    }
+                });
+            });
+
+            const screenSeven = document.getElementById('seven');
+            if(screenSeven) {
+                observer.observe(screenSeven, { attributes: true, attributeFilter: ['class'] });
+            }
+        });
+    </script>
+</body>
+</html>
